@@ -60,7 +60,7 @@
 #define TOPIC_RSSI     "/rssi"
 
 // Firmware metadata
-#define FIRMWARE_VERSION "2.2.0"
+#define FIRMWARE_VERSION "2.2.1"
 
 // Status values
 #define STATUS_ONLINE  "online"
