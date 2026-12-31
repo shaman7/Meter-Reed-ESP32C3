@@ -170,7 +170,7 @@ static const char WEB_UI_HTML[] PROGMEM = R"rawliteral(
         </div>
 
         <div class="card">
-            <div class="reading"><span id="value">0.00</span><span class="unit">m³</span></div>
+            <div class="reading"><span id="value">0.000</span><span class="unit">m³</span></div>
 
             <div class="grid-3">
                 <div class="stat">
@@ -211,7 +211,7 @@ static const char WEB_UI_HTML[] PROGMEM = R"rawliteral(
             <div class="row-2">
                 <div class="field">
                     <label for="calib-value">Текущее показание (м³)</label>
-                    <input type="number" step="0.001" id="calib-value" placeholder="1234.56">
+                    <input type="number" step="0.001" id="calib-value" placeholder="1234.567">
                 </div>
                 <div class="field" style="display:flex;align-items:flex-end;">
                     <button class="btn btn-primary" style="width:100%;" onclick="applyCalibrate()">Установить</button>
