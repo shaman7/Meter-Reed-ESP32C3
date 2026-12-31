@@ -289,7 +289,8 @@ void setup() {
     // Initialize TFT only after Wi-FiManager has started STA/AP, as in BMS-CYD.
     cyd_display_begin();
     Serial.println(F("CYD TFT initialized"));
-#endif}
+#endif
+}
 
 void loop() {
     unsigned long now_ms = millis();
