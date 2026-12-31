@@ -266,9 +266,7 @@ void setup() {
     reed_fsm_init();
     mqtt_ha_init();
     setup_web_routes();
-#if defined(METER_BOARD_CYD)
-    cyd_display_begin();
-#endif
+    // CYD display init is deferred until Wi-Fi/AP startup, matching BMS-CYD module order.
 
     // Non-blocking Wi-Fi startup so reed counting works immediately even offline
     WiFi.mode(WIFI_STA);
@@ -285,7 +283,13 @@ void setup() {
         s_portal_active = s_wm.getConfigPortalActive();
         Serial.printf("AP Config Portal active (%s -> 192.168.4.1)\n", DEFAULT_AP_SSID);
     }
-}
+
+
+#if defined(METER_BOARD_CYD)
+    // Initialize TFT only after Wi-FiManager has started STA/AP, as in BMS-CYD.
+    cyd_display_begin();
+    Serial.println(F("CYD TFT initialized"));
+#endif}
 
 void loop() {
     unsigned long now_ms = millis();
