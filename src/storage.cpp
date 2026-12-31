@@ -79,7 +79,7 @@ void storage_init(void) {
     }
 
     // Sanity guards for stored values
-    if (!isfinite(s_settings.pulse_weight) || s_settings.pulse_weight < 0.0001 || s_settings.pulse_weight > 100.0) s_settings.pulse_weight = PULSE_WEIGHT_DEFAULT;
+    if (!isfinite(s_settings.pulse_weight) || s_settings.pulse_weight < 0.001 || s_settings.pulse_weight > 100.0) s_settings.pulse_weight = PULSE_WEIGHT_DEFAULT;
     if (s_settings.db_close_ms < 10 || s_settings.db_close_ms > 5000) s_settings.db_close_ms = DEBOUNCE_CLOSE_MS;
     if (s_settings.db_open_ms < 10 || s_settings.db_open_ms > 5000) s_settings.db_open_ms = DEBOUNCE_OPEN_MS;
     if (s_settings.min_pulse_ms < 100 || s_settings.min_pulse_ms > 600000) s_settings.min_pulse_ms = MIN_PULSE_INTERVAL_MS;
@@ -159,7 +159,7 @@ const meter_settings_t* storage_get_settings(void) {
 
 bool storage_set_settings(const meter_settings_t *settings) {
     if (!settings || !isfinite(settings->pulse_weight) ||
-        settings->pulse_weight < 0.0001 || settings->pulse_weight > 100.0 ||
+        settings->pulse_weight < 0.001 || settings->pulse_weight > 100.0 ||
         settings->db_close_ms < 10 || settings->db_close_ms > 5000 ||
         settings->db_open_ms < 10 || settings->db_open_ms > 5000 ||
         settings->min_pulse_ms < 100 || settings->min_pulse_ms > 600000 ||
