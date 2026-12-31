@@ -14,6 +14,7 @@ static uint64_t      s_pulse_count     = 0;
 static double        s_base_m3         = 0.0;
 static uint32_t      s_glitches        = 0;
 static unsigned long s_last_save_ms    = 0;
+static unsigned long s_last_save_attempt_ms = 0;
 static uint64_t      s_last_save_pulse = 0;
 static bool          s_dirty           = false;
 static bool          s_settings_dirty  = false;
@@ -92,6 +93,7 @@ void storage_init(void) {
     trim_trailing_slashes(s_settings.mqtt_prefix);
 
     s_last_save_ms    = millis();
+    s_last_save_attempt_ms = s_last_save_ms;
     s_last_save_pulse = s_pulse_count;
     s_dirty           = false;
     s_settings_dirty  = false;
@@ -135,7 +137,8 @@ bool storage_save_settings(void) {
 
 void storage_tick(unsigned long now_ms) {
     uint64_t new_pulses = s_pulse_count - s_last_save_pulse;
-    bool pulse_threshold = (new_pulses >= FLASH_WRITE_PULSE_COUNT);
+    bool pulse_threshold = (new_pulses >= FLASH_WRITE_PULSE_COUNT) &&
+                            ((now_ms - s_last_save_attempt_ms) >= 60000UL);
     bool time_threshold  = (s_dirty || s_settings_dirty) && ((now_ms - s_last_save_ms) >= ((unsigned long)FLASH_WRITE_INTERVAL_MIN * 60000UL));
 
     if (pulse_threshold || time_threshold) {
@@ -215,12 +218,10 @@ double storage_get_pulse_weight(void) {
 }
 
 void storage_set_pulse_weight(double weight) {
-    if (weight <= 0.0 || weight > 100.0) return;
-    double current_total = storage_get_total_m3();
-    s_settings.pulse_weight = weight;
-    s_base_m3 = current_total - ((double)s_pulse_count * s_settings.pulse_weight);
-    storage_save_settings();
-    storage_save();
+    if (!isfinite(weight) || weight < 0.001 || weight > 100.0) return;
+    meter_settings_t updated = s_settings;
+    updated.pulse_weight = weight;
+    storage_set_settings(&updated);
 }
 
 uint64_t storage_get_pulse_count(void) {
