@@ -6,6 +6,7 @@
 #include <WiFi.h>
 #include <stdio.h>
 #include <string.h>
+#include <esp32-hal-ledc.h>
 
 #include "storage.h"
 #include "reed_fsm.h"
@@ -15,6 +16,10 @@ namespace {
 TFT_eSPI s_tft;
 bool s_ready = false;
 unsigned long s_last_render_ms = 0;
+constexpr uint8_t BACKLIGHT_CHANNEL = 7;
+constexpr uint32_t BACKLIGHT_FREQUENCY = 5000;
+constexpr uint8_t BACKLIGHT_RESOLUTION = 8;
+constexpr uint32_t BACKLIGHT_DUTY = 179; // 70% brightness, as in BMS-CYD defaults.
 
 static void draw_static_ui(void) {
     s_tft.fillScreen(TFT_BLACK);
@@ -33,8 +38,9 @@ static void draw_status_ui(void) {
     snprintf(pulses, sizeof(pulses), "PULSES: %llu",
              static_cast<unsigned long long>(storage_get_pulse_count()));
 
-    s_tft.fillRect(0, 40, 320, 194, TFT_BLACK);
+    // TFT_eSPI clears only the text area through padding; avoid a full-screen wipe each second.
     s_tft.setTextDatum(MC_DATUM);
+    s_tft.setTextPadding(296);
 
     s_tft.setTextColor(TFT_GREEN, TFT_BLACK);
     s_tft.drawString(value, 160, 88, 7);
@@ -74,14 +80,17 @@ static void draw_status_ui(void) {
 } // namespace
 
 void cyd_display_begin(void) {
-    // Known-good CYD profile: TFT_eSPI / ILI9341_2 / 320x240.
-    // Rotation 1 is landscape; no extra mirror/offset rotation is applied.
-    pinMode(21, OUTPUT);
-    digitalWrite(21, HIGH); // Backlight active HIGH.
-
+    // Match the working BMS-CYD hardware profile: ILI9341_2, 320x240, rotation 3.
+    // The panel on this device requires color inversion (negative mode).
     s_tft.init();
-    s_tft.setRotation(1);
-    s_tft.invertDisplay(false);
+    s_tft.setRotation(3);
+    s_tft.invertDisplay(true);
+
+    // Match BMS-CYD backlight control: 5 kHz, 8-bit PWM, 70% default brightness.
+    pinMode(21, OUTPUT);
+    ledcSetup(BACKLIGHT_CHANNEL, BACKLIGHT_FREQUENCY, BACKLIGHT_RESOLUTION);
+    ledcAttachPin(21, BACKLIGHT_CHANNEL);
+    ledcWrite(BACKLIGHT_CHANNEL, BACKLIGHT_DUTY);
     draw_static_ui();
     s_ready = true;
     s_last_render_ms = 0;
