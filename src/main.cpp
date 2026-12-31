@@ -109,7 +109,7 @@ static void setup_web_routes(void) {
         const uint32_t db_close = doc["db_close_ms"].as<uint32_t>();
         const uint32_t db_open = doc["db_open_ms"].as<uint32_t>();
         const uint32_t min_interval = doc["min_pulse_ms"].as<uint32_t>();
-        if (!isfinite(weight) || weight < 0.0001 || weight > 100.0 ||
+        if (!isfinite(weight) || weight < 0.001 || weight > 100.0 ||
             db_close < 10 || db_close > 5000 || db_open < 10 || db_open > 5000 ||
             min_interval < 100 || min_interval > 600000 || port < 1 || port > 65535 ||
             strlen(host) > 63 || strlen(user) > 31 || (pass && strlen(pass) > 63) || strlen(prefix) > 47) {
