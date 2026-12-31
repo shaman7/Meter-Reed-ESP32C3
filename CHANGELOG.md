@@ -1,11 +1,16 @@
-# Changelog
+# История изменений
 
-## 2.0.0 — Documentation review
+## 2.0.0 — Проверка и обновление документации
 
-- Clarified the hardware wiring and board-dependent GPIO caveats.
-- Documented the actual NVS save policy and its power-loss window.
-- Clarified that the web UI is embedded in firmware and does not currently use SPIFFS.
-- Added REST API, MQTT, security limitations and hardware-validation checklist.
-- Replaced absolute noise-immunity wording with a realistic description of the software filter.
+- Уточнено описание подключения оборудования и особенностей GPIO, зависящих от ревизии платы.
+- Документирована фактическая стратегия сохранения данных в NVS и возможная потеря импульсов при отключении питания.
+- Уточнено, что веб-интерфейс встроен в прошивку и в текущей версии не использует SPIFFS.
+- Добавлены описания REST API, MQTT, ограничений безопасности и контрольный список проверки оборудования.
+- Абсолютное утверждение о защите от помех заменено реалистичным описанием возможностей программного фильтра.
 
-> Documentation update only. Firmware behavior was not changed or hardware-tested as part of this review.
+> Изменения касаются только документации. Поведение прошивки не менялось; проверка на реальном оборудовании в рамках этого обновления не проводилась.
+
+## Дополнение — перевод документации на русский язык
+
+- README.md и CHANGELOG.md переведены на русский язык.
+- Имена файлов, программные идентификаторы, API endpoints, MQTT-топики и технические значения оставлены без перевода.
