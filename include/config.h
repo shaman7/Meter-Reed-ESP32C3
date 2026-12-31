@@ -9,7 +9,7 @@
 // Hardware-specific GPIO map. CYD uses its BOOT key and has no firmware LED.
 // GPIO8 is internal Flash on classic ESP32 and must not be used as a GPIO.
 #if defined(METER_BOARD_CYD)
-#define REED_PIN 4              // External reed switch: GPIO4 -> GND
+#define REED_PIN 22             // CYD free GPIO22; reed switch to GND
 #define BOOT_PIN 0              // CYD BOOT key; hold >5s to reset Wi-Fi
 #define LED_PIN  (-1)           // No user LED on this profile
 #define LED_ACTIVE_LOW 0
