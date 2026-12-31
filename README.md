@@ -1,8 +1,8 @@
 # Meter-Reed-ESP32C3
 
 <p align="center">
-  <a href="https://ng3d-druck.de/blogs/tutorial/bk-g4-gaszahler-mit-reedkontakt-auslesen/">
-    <img src="https://ng3d-druck.de/cdn/shop/articles/03-bk-g4-esphome.jpg?v=1795634434&width=2400" alt="BK-G4 gas meter with reed contact and ESP32-C3" width="760">
+  <a href="https://github.com/shaman7/Meter-Reed-ESP32C3/blob/main/4.jpeg">
+    <img src="https://raw.githubusercontent.com/shaman7/Meter-Reed-ESP32C3/main/4.jpeg" alt="BK-G4 gas meter with reed contact and ESP32-C3" width="760">
   </a>
 </p>
 
