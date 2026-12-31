@@ -14,7 +14,7 @@ static const char WEB_UI_HTML[] PROGMEM = R"rawliteral(
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Gas Meter Counter</title>
+    <title>Счётчик газа</title>
     <style>
         :root {
             --bg: #0d1117;
@@ -174,7 +174,7 @@ static const char WEB_UI_HTML[] PROGMEM = R"rawliteral(
 
             <div class="grid-3">
                 <div class="stat">
-                    <div class="label">Reed</div>
+                    <div class="label">Геркон</div>
                     <div class="value off" id="reed-state">OFF</div>
                 </div>
                 <div class="stat">
@@ -188,16 +188,16 @@ static const char WEB_UI_HTML[] PROGMEM = R"rawliteral(
             </div>
 
             <div class="meta">
-                <span>Pulses: <strong id="pulses-count">0</strong></span>
-                <span>Glitches: <strong id="glitches-count" class="warn">0</strong></span>
-                <span>Up: <strong id="uptime">—</strong></span>
+                <span>Импульсы: <strong id="pulses-count">0</strong></span>
+                <span>Помехи: <strong id="glitches-count" class="warn">0</strong></span>
+                <span>Работа: <strong id="uptime">—</strong></span>
             </div>
         </div>
 
         <div class="buttons">
-            <button class="btn" onclick="simulatePulse()">+1 Test</button>
-            <button class="btn" onclick="resetGlitches()">Clear Glitches</button>
-            <button class="btn" onclick="openSettings()">Settings</button>
+            <button class="btn" onclick="simulatePulse()">+1 импульс</button>
+            <button class="btn" onclick="resetGlitches()">Сброс помех</button>
+            <button class="btn" onclick="openSettings()">Настройки</button>
         </div>
 
         <div class="toast" id="toast"></div>
@@ -205,35 +205,35 @@ static const char WEB_UI_HTML[] PROGMEM = R"rawliteral(
 
     <div class="modal" id="settings-modal">
         <div class="modal-content">
-            <h3>Settings</h3>
+            <h3>Настройки</h3>
 
-            <div class="section-title">Calibration</div>
+            <div class="section-title">Калибровка</div>
             <div class="row-2">
                 <div class="field">
-                    <label for="calib-value">Current reading (m³)</label>
-                    <input type="number" step="0.01" id="calib-value" placeholder="1234.56">
+                    <label for="calib-value">Текущее показание (м³)</label>
+                    <input type="number" step="0.001" id="calib-value" placeholder="1234.56">
                 </div>
                 <div class="field" style="display:flex;align-items:flex-end;">
-                    <button class="btn btn-primary" style="width:100%;" onclick="applyCalibrate()">Set m³</button>
+                    <button class="btn btn-primary" style="width:100%;" onclick="applyCalibrate()">Установить</button>
                 </div>
             </div>
 
-            <div class="section-title">Pulse &amp; Anti-Debounce</div>
+            <div class="section-title">Импульс и фильтрация</div>
             <div class="row-2">
                 <div class="field">
-                    <label for="s-weight">Weight (m³/pulse)</label>
+                    <label for="s-weight">Объём (м³/импульс)</label>
                     <input type="number" step="0.001" id="s-weight">
                 </div>
                 <div class="field">
-                    <label for="s-min-int">Min interval (ms)</label>
+                    <label for="s-min-int">Мин. интервал (мс)</label>
                     <input type="number" id="s-min-int">
                 </div>
                 <div class="field">
-                    <label for="s-db-close">Debounce close (ms)</label>
+                    <label for="s-db-close">Фильтрация замыкания (мс)</label>
                     <input type="number" id="s-db-close">
                 </div>
                 <div class="field">
-                    <label for="s-db-open">Debounce open (ms)</label>
+                    <label for="s-db-open">Фильтрация размыкания (мс)</label>
                     <input type="number" id="s-db-open">
                 </div>
             </div>
@@ -241,30 +241,30 @@ static const char WEB_UI_HTML[] PROGMEM = R"rawliteral(
             <div class="section-title">MQTT</div>
             <div class="row-2">
                 <div class="field">
-                    <label for="s-mqtt-host">Broker host / IP</label>
+                    <label for="s-mqtt-host">Адрес брокера</label>
                     <input type="text" id="s-mqtt-host" placeholder="192.168.1.10">
                 </div>
                 <div class="field">
-                    <label for="s-mqtt-port">Port</label>
+                    <label for="s-mqtt-port">Порт</label>
                     <input type="number" id="s-mqtt-port" placeholder="1883">
                 </div>
                 <div class="field">
-                    <label for="s-mqtt-user">User</label>
+                    <label for="s-mqtt-user">Пользователь</label>
                     <input type="text" id="s-mqtt-user">
                 </div>
                 <div class="field">
-                    <label for="s-mqtt-pass">Password</label>
+                    <label for="s-mqtt-pass">Пароль</label>
                     <input type="password" id="s-mqtt-pass">
                 </div>
             </div>
             <div class="field">
-                <label for="s-mqtt-prefix">Topic prefix</label>
+                <label for="s-mqtt-prefix">Префикс топиков</label>
                 <input type="text" id="s-mqtt-prefix" placeholder="shaman/gas">
             </div>
 
             <div class="modal-buttons">
-                <button class="btn btn-primary" onclick="saveSettings()">Save</button>
-                <button class="btn" onclick="closeSettings()">Close</button>
+                <button class="btn btn-primary" onclick="saveSettings()">Сохранить</button>
+                <button class="btn" onclick="closeSettings()">Закрыть</button>
             </div>
         </div>
     </div>
@@ -283,47 +283,47 @@ static const char WEB_UI_HTML[] PROGMEM = R"rawliteral(
             const h = Math.floor((sec % 86400) / 3600);
             const m = Math.floor((sec % 3600) / 60);
             const s = sec % 60;
-            if (d > 0) return `${d}d ${h}h`;
-            if (h > 0) return `${h}h ${m}m`;
-            if (m > 0) return `${m}m ${s}s`;
-            return `${s}s`;
+            if (d > 0) return `${d} д ${h} ч`;
+            if (h > 0) return `${h} ч ${m} мин`;
+            if (m > 0) return `${m} мин ${s} с`;
+            return `${s} с`;
         }
 
         async function fetchStatus() {
             try {
                 const res = await fetch('/api/status');
                 const data = await res.json();
-                document.getElementById('value').textContent = Number(data.total_m3).toFixed(2);
+                document.getElementById('value').textContent = Number(data.total_m3).toFixed(3);
                 document.getElementById('pulses-count').textContent = data.pulses;
                 document.getElementById('glitches-count').textContent = data.glitches;
                 document.getElementById('rssi-value').textContent = `${data.rssi} dBm`;
                 document.getElementById('uptime').textContent = formatUptime(data.uptime_s);
 
                 const reedEl = document.getElementById('reed-state');
-                reedEl.textContent = data.reed;
+                reedEl.textContent = data.reed === 'ON' ? 'ЗАМКНУТ' : 'РАЗОМКНУТ';
                 reedEl.className = 'value ' + (data.reed === 'ON' ? 'ok' : 'off');
 
                 const mqttEl = document.getElementById('mqtt-state');
-                mqttEl.textContent = data.mqtt_connected ? 'OK' : (data.mqtt_configured ? 'ERR' : 'OFF');
+                mqttEl.textContent = data.mqtt_connected ? 'ПОДКЛЮЧЕНО' : (data.mqtt_configured ? 'ОШИБКА' : 'ВЫКЛЮЧЕНО');
                 mqttEl.className = 'value ' + (data.mqtt_connected ? 'ok' : (data.mqtt_configured ? 'warn' : 'off'));
 
                 if (data.device_id && data.version) {
                     document.getElementById('device-info').textContent = `${data.device_id} · v${data.version}`;
                 }
             } catch (e) {
-                console.error('Status fetch failed:', e);
+                console.error('Ошибка получения состояния:', e);
             }
         }
 
         async function simulatePulse() {
             await fetch('/api/test-pulse', { method: 'POST' });
-            toast('+1 test pulse');
+            toast('Добавлен тестовый импульс');
             fetchStatus();
         }
 
         async function resetGlitches() {
             await fetch('/api/reset-glitches', { method: 'POST' });
-            toast('Glitches cleared');
+            toast('Счётчик помех сброшен');
             fetchStatus();
         }
 
@@ -341,7 +341,7 @@ static const char WEB_UI_HTML[] PROGMEM = R"rawliteral(
                 document.getElementById('s-mqtt-pass').value = '';
                 document.getElementById('s-mqtt-prefix').value = s.mqtt_prefix || 'shaman/gas';
             } catch (e) {
-                toast('Failed to load settings', true);
+                toast('Не удалось загрузить настройки', true);
             }
             document.getElementById('settings-modal').classList.add('open');
         }
@@ -355,7 +355,7 @@ static const char WEB_UI_HTML[] PROGMEM = R"rawliteral(
             if (raw === '') return;
             const value = parseFloat(raw);
             if (isNaN(value) || value < 0) {
-                toast('Invalid value', true);
+                toast('Некорректное значение', true);
                 return;
             }
             const res = await fetch('/api/calibrate', {
@@ -364,11 +364,11 @@ static const char WEB_UI_HTML[] PROGMEM = R"rawliteral(
                 body: JSON.stringify({ value })
             });
             if (res.ok) {
-                toast('Calibrated');
+                toast('Показание откалибровано');
                 document.getElementById('calib-value').value = '';
                 fetchStatus();
             } else {
-                toast('Calibration failed', true);
+                toast('Ошибка калибровки', true);
             }
         }
 
@@ -392,11 +392,11 @@ static const char WEB_UI_HTML[] PROGMEM = R"rawliteral(
                 body: JSON.stringify(body)
             });
             if (res.ok) {
-                toast('Settings saved');
+                toast('Настройки сохранены');
                 closeSettings();
                 fetchStatus();
             } else {
-                toast('Save failed', true);
+                toast('Не удалось сохранить настройки', true);
             }
         }
 

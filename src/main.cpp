@@ -8,6 +8,7 @@
 #include <WebServer.h>
 #include <WiFiManager.h>
 #include <ArduinoJson.h>
+#include <math.h>
 
 #include "config.h"
 #include "reed_fsm.h"
@@ -92,36 +93,50 @@ static void setup_web_routes(void) {
             return;
         }
 
+        if (!doc["pulse_weight"].is<double>() || !doc["db_close_ms"].is<uint32_t>() ||
+            !doc["db_open_ms"].is<uint32_t>() || !doc["min_pulse_ms"].is<uint32_t>() ||
+            !doc["mqtt_host"].is<const char*>() || !doc["mqtt_port"].is<uint32_t>() ||
+            !doc["mqtt_user"].is<const char*>() || !doc["mqtt_prefix"].is<const char*>()) {
+            s_server.send(400, "application/json", "{\"error\":\"missing or invalid setting\"}");
+            return;
+        }
+        const char *host = doc["mqtt_host"].as<const char*>();
+        const char *user = doc["mqtt_user"].as<const char*>();
+        const char *pass = doc["mqtt_pass"].is<const char*>() ? doc["mqtt_pass"].as<const char*>() : nullptr;
+        const char *prefix = doc["mqtt_prefix"].as<const char*>();
+        const uint32_t port = doc["mqtt_port"].as<uint32_t>();
+        const double weight = doc["pulse_weight"].as<double>();
+        const uint32_t db_close = doc["db_close_ms"].as<uint32_t>();
+        const uint32_t db_open = doc["db_open_ms"].as<uint32_t>();
+        const uint32_t min_interval = doc["min_pulse_ms"].as<uint32_t>();
+        if (!isfinite(weight) || weight < 0.0001 || weight > 100.0 ||
+            db_close < 10 || db_close > 5000 || db_open < 10 || db_open > 5000 ||
+            min_interval < 100 || min_interval > 600000 || port < 1 || port > 65535 ||
+            strlen(host) > 63 || strlen(user) > 31 || (pass && strlen(pass) > 63) || strlen(prefix) > 47) {
+            s_server.send(400, "application/json", "{\"error\":\"setting out of range\"}");
+            return;
+        }
         meter_settings_t updated = *storage_get_settings();
-
-        if (doc["pulse_weight"].is<double>())   updated.pulse_weight = doc["pulse_weight"].as<double>();
-        if (doc["db_close_ms"].is<uint32_t>())  updated.db_close_ms  = doc["db_close_ms"].as<uint32_t>();
-        if (doc["db_open_ms"].is<uint32_t>())   updated.db_open_ms   = doc["db_open_ms"].as<uint32_t>();
-        if (doc["min_pulse_ms"].is<uint32_t>()) updated.min_pulse_ms = doc["min_pulse_ms"].as<uint32_t>();
-
-        if (doc["mqtt_host"].is<const char*>()) {
-            strncpy(updated.mqtt_host, doc["mqtt_host"].as<const char*>(), sizeof(updated.mqtt_host) - 1);
-            updated.mqtt_host[sizeof(updated.mqtt_host) - 1] = '\0';
+        updated.pulse_weight = weight;
+        updated.db_close_ms = db_close;
+        updated.db_open_ms = db_open;
+        updated.min_pulse_ms = min_interval;
+        updated.mqtt_port = (uint16_t)port;
+        strncpy(updated.mqtt_host, host, sizeof(updated.mqtt_host) - 1);
+        updated.mqtt_host[sizeof(updated.mqtt_host) - 1] = 0;
+        strncpy(updated.mqtt_user, user, sizeof(updated.mqtt_user) - 1);
+        updated.mqtt_user[sizeof(updated.mqtt_user) - 1] = 0;
+        if (pass) {
+            strncpy(updated.mqtt_pass, pass, sizeof(updated.mqtt_pass) - 1);
+            updated.mqtt_pass[sizeof(updated.mqtt_pass) - 1] = 0;
         }
-        if (doc["mqtt_port"].is<uint16_t>()) {
-            updated.mqtt_port = doc["mqtt_port"].as<uint16_t>();
+        strncpy(updated.mqtt_prefix, prefix, sizeof(updated.mqtt_prefix) - 1);
+        updated.mqtt_prefix[sizeof(updated.mqtt_prefix) - 1] = 0;
+        if (!storage_set_settings(&updated)) {
+            s_server.send(500, "application/json", "{\"error\":\"storage write failed\"}");
+            return;
         }
-        if (doc["mqtt_user"].is<const char*>()) {
-            strncpy(updated.mqtt_user, doc["mqtt_user"].as<const char*>(), sizeof(updated.mqtt_user) - 1);
-            updated.mqtt_user[sizeof(updated.mqtt_user) - 1] = '\0';
-        }
-        if (doc["mqtt_pass"].is<const char*>()) {
-            strncpy(updated.mqtt_pass, doc["mqtt_pass"].as<const char*>(), sizeof(updated.mqtt_pass) - 1);
-            updated.mqtt_pass[sizeof(updated.mqtt_pass) - 1] = '\0';
-        }
-        if (doc["mqtt_prefix"].is<const char*>()) {
-            strncpy(updated.mqtt_prefix, doc["mqtt_prefix"].as<const char*>(), sizeof(updated.mqtt_prefix) - 1);
-            updated.mqtt_prefix[sizeof(updated.mqtt_prefix) - 1] = '\0';
-        }
-
-        storage_set_settings(&updated);
         mqtt_ha_reconfigure();
-
         JsonDocument resp;
         resp["ok"] = true;
         send_json(200, resp);
@@ -139,12 +154,14 @@ static void setup_web_routes(void) {
             return;
         }
         double target = doc["value"].as<double>();
-        if (target < 0.0) {
-            s_server.send(400, "application/json", "{\"error\":\"negative value\"}");
+        if (!isfinite(target) || target < 0.0 || target > 1000000000.0) {
+            s_server.send(400, "application/json", "{\"error\":\"value out of range\"}");
             return;
         }
-
-        storage_set_total_m3(target);
+        if (!storage_set_total_m3(target)) {
+            s_server.send(500, "application/json", "{\"error\":\"storage write failed\"}");
+            return;
+        }
         mqtt_ha_publish_state();
 
         JsonDocument resp;
@@ -267,7 +284,7 @@ void loop() {
         storage_increment_pulse();
         led_flash(120);
         mqtt_ha_publish_state();
-        Serial.printf("Pulse! total=%.2f m3 (pulses=%llu)\n",
+        Serial.printf("Pulse! total=%.3f m3 (pulses=%llu)\n",
                       storage_get_total_m3(),
                       (unsigned long long)storage_get_pulse_count());
     }

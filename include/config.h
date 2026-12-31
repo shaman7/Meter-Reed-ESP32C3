@@ -48,7 +48,7 @@
 
 // Device metadata
 #define DEVICE_NAME      "Gas-Meter-ESP32C3"
-#define FIRMWARE_VERSION "2.0.0"
+#define FIRMWARE_VERSION "2.1.0"
 
 // Status values
 #define STATUS_ONLINE  "online"
