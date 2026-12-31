@@ -16,6 +16,7 @@ static uint32_t      s_glitches        = 0;
 static unsigned long s_last_save_ms    = 0;
 static uint64_t      s_last_save_pulse = 0;
 static bool          s_dirty           = false;
+static bool          s_settings_dirty  = false;
 
 // Runtime settings
 static meter_settings_t s_settings;
@@ -93,10 +94,11 @@ void storage_init(void) {
     s_last_save_ms    = millis();
     s_last_save_pulse = s_pulse_count;
     s_dirty           = false;
+    s_settings_dirty  = false;
 }
 
 bool storage_save(void) {
-    if (!nvs_st.begin(NVS_NAMESPACE, false)) return false;
+    if (!nvs_st.begin(NVS_NAMESPACE, false)) { s_dirty = true; return false;}
     bool ok = true;
     ok = (nvs_st.putULong64("pulse_count", s_pulse_count) > 0) && ok;
     ok = (nvs_st.putDouble("base_m3", s_base_m3) > 0) && ok;
@@ -114,7 +116,7 @@ bool storage_save(void) {
 }
 
 bool storage_save_settings(void) {
-    if (!nvs_st.begin(NVS_NAMESPACE, false)) return false;
+    if (!nvs_st.begin(NVS_NAMESPACE, false)) { s_settings_dirty = true; return false;}
     bool ok = true;
     ok = (nvs_st.putDouble("pulse_weight", s_settings.pulse_weight) > 0) && ok;
     ok = (nvs_st.putUInt("db_close", s_settings.db_close_ms) > 0) && ok;
@@ -126,6 +128,7 @@ bool storage_save_settings(void) {
     ok = (nvs_st.putString("mqtt_pass", s_settings.mqtt_pass) > 0) && ok;
     ok = (nvs_st.putString("mqtt_prefix", s_settings.mqtt_prefix) > 0) && ok;
     nvs_st.end();
+    s_settings_dirty = !ok;
     if (!ok) Serial.println(F("NVS: не удалось сохранить настройки"));
     return ok;
 }
@@ -133,10 +136,11 @@ bool storage_save_settings(void) {
 void storage_tick(unsigned long now_ms) {
     uint64_t new_pulses = s_pulse_count - s_last_save_pulse;
     bool pulse_threshold = (new_pulses >= FLASH_WRITE_PULSE_COUNT);
-    bool time_threshold  = s_dirty && ((now_ms - s_last_save_ms) >= ((unsigned long)FLASH_WRITE_INTERVAL_MIN * 60000UL));
+    bool time_threshold  = (s_dirty || s_settings_dirty) && ((now_ms - s_last_save_ms) >= ((unsigned long)FLASH_WRITE_INTERVAL_MIN * 60000UL));
 
     if (pulse_threshold || time_threshold) {
         storage_save();
+        if (s_settings_dirty) storage_save_settings();
     }
 }
 
