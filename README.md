@@ -7,7 +7,7 @@
 </p>
 
 <p align="center"><em>Внешний вид примера устройства с герконовым датчиком и ESP32-C3.</em></p>
-<p align="center"><sub>Изображение: NG3D-Druck · <a href="https://ng3d-druck.de/blogs/tutorial/bk-g4-gaszahler-mit-reedkontakt-auslesen/">источник</a></sub></p>
+<p align="center"><sub>Фотография устройства из репозитория проекта.</sub></p>
 
 **Импульсный счётчик газового счётчика на ESP32-C3.** Устройство считывает геркон, сохраняет показания, показывает их в локальном веб-интерфейсе и передаёт по MQTT с поддержкой Home Assistant.
 
