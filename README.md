@@ -1,46 +1,46 @@
 # Meter-Reed-ESP32C3
 
-**ESP32-C3 gas-meter pulse counter** with a reed-switch input, persistent cumulative reading, local web interface, MQTT telemetry and Home Assistant MQTT Discovery.
+**Счётчик импульсов газового счётчика на ESP32-C3** с герконовым входом, сохранением накопленных показаний, локальным веб-интерфейсом, передачей данных по MQTT и автоматическим обнаружением в Home Assistant.
 
-> Firmware version: **2.0.0** · Status: development / hardware validation required
+> Версия прошивки: **2.0.0** · Статус: разработка / требуется проверка на реальном оборудовании
 
-## Features
+## Возможности
 
-- Polling-based reed-switch finite-state machine (FSM); no blocking delays in the counting path.
-- Separate close/open debounce intervals and minimum interval between accepted pulses.
-- Cumulative volume calculated from pulse count and configurable pulse weight.
-- NVS storage with batched writes to reduce flash wear.
-- Wi-Fi setup portal and local web UI.
-- MQTT state, availability (LWT), diagnostics and Home Assistant Discovery.
-- REST endpoints for status, settings, calibration and test pulses.
+- Конечный автомат (FSM) для опроса геркона; в цепочке подсчёта нет блокирующих задержек.
+- Раздельные интервалы фильтрации замыкания и размыкания, а также минимальный интервал между засчитываемыми импульсами.
+- Расчёт накопленного объёма по количеству импульсов и настраиваемому весу импульса.
+- Хранение данных в NVS с пакетной записью для снижения износа Flash.
+- Портал первоначальной настройки Wi-Fi и локальный веб-интерфейс.
+- MQTT: показания, доступность (LWT), диагностика и MQTT Discovery для Home Assistant.
+- REST API для получения состояния, настройки, калибровки и тестовых импульсов.
 
-The filter rejects short contact transitions and pulses that violate the configured interval. **No software filter can guarantee 100% rejection of electrical interference**; wiring and input conditioning remain important.
+Фильтр отбрасывает короткие переходные состояния контакта и импульсы, не соответствующие заданному минимальному интервалу. **Программный фильтр не может гарантировать 100% защиту от электрических помех** — качество монтажа и входной электрической цепи также имеет значение.
 
-## Hardware
+## Аппаратная часть
 
-| Item | Configuration |
+| Параметр | Конфигурация |
 |---|---|
-| MCU | ESP32-C3 Mini, 4 MB flash |
-| Framework | Arduino / PlatformIO |
-| Supply | Stable 5 V, always powered |
-| Input | Dry-contact reed switch, active LOW |
-| GPIO4 | Reed switch input |
-| GPIO9 | BOOT button; hold for 5 seconds to reset Wi-Fi credentials and open setup portal |
-| GPIO8 | Status LED (board-dependent; can be disabled/configured) |
+| Микроконтроллер | ESP32-C3 Mini, Flash 4 МБ |
+| Среда | Arduino / PlatformIO |
+| Питание | Стабильные 5 В, постоянное питание |
+| Вход | Сухой контакт геркона, активный LOW |
+| GPIO4 | Вход геркона |
+| GPIO9 | Кнопка BOOT; удержание 5 секунд сбрасывает учётные данные Wi-Fi и запускает портал настройки |
+| GPIO8 | Индикатор состояния (зависит от платы; можно отключить/настроить) |
 
-GPIO0–3, GPIO5–7 are currently unused and reserved for possible extensions.
+GPIO0–3 и GPIO5–7 в текущей версии не используются и зарезервированы для возможных расширений.
 
-### Reed-switch wiring
+### Подключение геркона
 
-- Connect the reed switch between **GPIO4 and GND**.
-- For cable runs longer than approximately 15 cm, use an external **4.7–10 kΩ pull-up** from GPIO4 to 3.3 V.
-- Add a **100 nF ceramic capacitor** between GPIO4 and GND near the ESP32.
-- Use a twisted pair for the reed-switch cable.
-- Do not connect GPIO4 to 5 V.
+- Подключить геркон между **GPIO4 и GND**.
+- При длине кабеля более примерно 15 см использовать внешнюю подтяжку **4,7–10 кОм** от GPIO4 к 3,3 В.
+- Установить керамический конденсатор **100 нФ** между GPIO4 и GND рядом с ESP32.
+- Для кабеля геркона использовать витую пару.
+- Не подавать 5 В на GPIO4.
 
-The exact LED polarity and BOOT-button wiring depend on the ESP32-C3 Mini board revision. Verify the board schematic before connecting external circuitry.
+Полярность светодиода и схема подключения кнопки BOOT зависят от ревизии платы ESP32-C3 Mini. Перед подключением внешних цепей необходимо проверить схему конкретной платы.
 
-## Project layout
+## Структура проекта
 
 ```
 Meter-Reed-ESP32C3/
@@ -59,129 +59,131 @@ Meter-Reed-ESP32C3/
     └── web_ui.h
 ```
 
-The web interface is currently embedded in firmware in `src/web_ui.h` (PROGMEM); it is **not** loaded from SPIFFS. The custom partition table provides two OTA app slots and a small SPIFFS partition for future use.
+Веб-интерфейс сейчас встроен в прошивку в файле `src/web_ui.h` (PROGMEM) и **не загружается из SPIFFS**. Пользовательская таблица разделов предусматривает два OTA-раздела приложения и небольшой раздел SPIFFS для возможного использования в будущем.
 
-## Build configuration
+## Конфигурация сборки
 
-PlatformIO environment: `esp32c3`
+Среда PlatformIO: `esp32c3`
 
-- Platform: `espressif32`
-- Board: `esp32-c3-devkitm-1`
-- Framework: `arduino`
-- Monitor: **115200 baud**
-- Upload speed: **921600 baud**
-- USB CDC enabled for the serial monitor.
+- Платформа: `espressif32`
+- Плата: `esp32-c3-devkitm-1`
+- Фреймворк: `arduino`
+- Скорость последовательного монитора: **115200 бод**
+- Скорость загрузки прошивки: **921600 бод**
+- USB CDC включён для последовательного монитора.
 
-Dependencies declared in `platformio.ini`:
+Зависимости, указанные в `platformio.ini`:
 
 - PubSubClient
 - ArduinoJson
 - WiFiManager
 
-ArduinoJson 7 API is used by the current source (`JsonDocument`). For reproducible builds, dependency and platform versions should be pinned before a release.
+В текущем исходном коде используется API ArduinoJson 7 (`JsonDocument`). Для воспроизводимых сборок перед выпуском релиза следует зафиксировать версии платформы и зависимостей.
 
-## Pulse counting
+## Подсчёт импульсов
 
-The reed input is sampled in the main loop. The FSM uses these states:
+Вход геркона опрашивается в основном цикле программы. FSM использует следующие состояния:
 
-| State | Purpose |
+| Состояние | Назначение |
 |---|---|
-| `STARTUP_HOLD` | Ignore input during the first 3 seconds after boot; if the contact is closed afterwards, enter `HELD_CLOSED` without counting |
-| `IDLE_OPEN` | Wait for a LOW transition |
-| `DEBOUNCE_CLOSE` | Require LOW to remain stable for the configured close debounce |
-| `HELD_CLOSED` | Do not count again while the contact remains closed |
-| `DEBOUNCE_OPEN` | Require HIGH to remain stable before re-arming |
+| `STARTUP_HOLD` | Игнорирование входа в течение первых 3 секунд после запуска; если после этого контакт замкнут, переход в `HELD_CLOSED` без подсчёта импульса |
+| `IDLE_OPEN` | Ожидание перехода в LOW |
+| `DEBOUNCE_CLOSE` | Проверка, что LOW остаётся стабильным в течение заданного времени фильтрации замыкания |
+| `HELD_CLOSED` | Запрет повторного подсчёта, пока контакт остаётся замкнутым |
+| `DEBOUNCE_OPEN` | Проверка стабильного HIGH перед повторной готовностью к подсчёту |
 
-Defaults in `include/config.h`:
+Значения по умолчанию в `include/config.h`:
 
-| Parameter | Default |
+| Параметр | Значение по умолчанию |
 |---|---:|
-| Startup hold | 3000 ms |
-| Close debounce | 150 ms |
-| Open debounce | 250 ms |
-| Minimum pulse interval | 1500 ms |
-| Pulse weight | 0.01 m³/pulse |
+| Задержка после запуска (Startup hold) | 3000 мс |
+| Фильтрация замыкания | 150 мс |
+| Фильтрация размыкания | 250 мс |
+| Минимальный интервал между импульсами | 1500 мс |
+| Вес импульса | 0,01 м³/импульс |
 
-The minimum interval is an additional plausibility filter; set it according to the meter's maximum possible pulse rate. An overly large value can discard legitimate pulses.
+Минимальный интервал — дополнительный фильтр правдоподобия импульсов. Его необходимо выбирать с учётом максимально возможной частоты импульсов конкретного счётчика. Слишком большое значение может привести к потере корректных импульсов.
 
-## Storage and power-loss behavior
+## Хранение данных и поведение при отключении питания
 
-Counters, calibration and settings are stored in ESP32 NVS (Preferences), namespace `meter_gas`.
+Счётчики, калибровка и настройки хранятся в NVS ESP32 (Preferences), пространство имён — `meter_gas`.
 
-The total reading is calculated as:
+Общий объём рассчитывается по формуле:
 
 `total_m3 = base_m3 + pulse_count × pulse_weight`
 
-To reduce flash wear, counter data is saved:
-- after every 10 newly accepted pulses; or
-- after 10 minutes when there are unsaved pulse changes; or
-- immediately when calibration/settings actions require it.
+Для уменьшения износа Flash данные счётчика сохраняются:
 
-**Power-loss limitation:** a sudden power cut can lose up to 9 pulses accumulated since the last save. At the default 0.01 m³/pulse, that is up to 0.09 m³. This is a deliberate flash-wear trade-off, not guaranteed zero-loss storage. If every pulse must survive an abrupt outage, the storage strategy or hardware must be changed and validated accordingly.
+- после каждых 10 новых засчитанных импульсов; или
+- через 10 минут, если есть несохранённые изменения счётчика импульсов; или
+- немедленно, когда этого требуют операции калибровки/настройки.
 
-## Wi-Fi and web interface
+**Ограничение при потере питания:** при внезапном отключении питания могут быть потеряны до 9 импульсов, накопленных после последнего сохранения. При стандартном весе 0,01 м³/импульс это составляет до 0,09 м³. Это компромисс между износом Flash и частотой сохранения, а не гарантия сохранения каждого импульса. Если необходимо сохранять абсолютно каждый импульс при аварийном отключении питания, стратегию хранения или аппаратную часть нужно изменить и отдельно проверить.
 
-On first setup, the device opens the Wi-Fi configuration portal:
+## Wi-Fi и веб-интерфейс
+
+При первой настройке устройство запускает портал конфигурации Wi-Fi:
 
 - SSID: `ESP32C3-GasMeter`
-- Address: `192.168.4.1`
-- Portal timeout: 180 seconds
+- Адрес: `192.168.4.1`
+- Тайм-аут портала: 180 секунд
 
-Holding BOOT for 5 seconds clears saved Wi-Fi credentials and starts the portal again.
+Удержание кнопки BOOT в течение 5 секунд удаляет сохранённые учётные данные Wi-Fi и повторно запускает портал.
 
-The local web UI shows the current reading, reed state, MQTT state, RSSI, pulse count, filtered glitches and uptime. Settings allow calibration, pulse weight, debounce timing and MQTT configuration.
+Локальный веб-интерфейс отображает текущее показание, состояние геркона, состояние MQTT, RSSI, количество импульсов, количество отфильтрованных помех и время работы. В настройках доступны калибровка, вес импульса, интервалы фильтрации и параметры MQTT.
 
 ## REST API
 
-All endpoints are served by the built-in WebServer on the device.
+Все конечные точки обслуживаются встроенным WebServer устройства.
 
-| Method | Endpoint | Purpose |
+| Метод | Конечная точка | Назначение |
 |---|---|---|
-| GET | `/api/status` | Current reading, counters, reed/FSM state, RSSI, uptime and MQTT state |
-| GET | `/api/settings` | Current pulse, debounce and MQTT settings |
-| POST | `/api/settings` | Save settings |
-| POST | `/api/calibrate` | Set the current meter reading; body: `{"value":1234.56}` |
-| POST | `/api/test-pulse` | Add one test pulse |
-| POST | `/api/reset-glitches` | Reset the diagnostic glitch counter |
+| GET | `/api/status` | Текущее показание, счётчики, состояние геркона/FSM, RSSI, время работы и состояние MQTT |
+| GET | `/api/settings` | Текущие параметры импульса, фильтрации и MQTT |
+| POST | `/api/settings` | Сохранение настроек |
+| POST | `/api/calibrate` | Установка текущего показания счётчика; тело запроса: `{"value":1234.56}` |
+| POST | `/api/test-pulse` | Добавление одного тестового импульса |
+| POST | `/api/reset-glitches` | Сброс диагностического счётчика помех |
 
-The API is intended for a trusted local network. It currently has no authentication or TLS; do not expose it directly to the Internet.
+API предназначен для использования в доверенной локальной сети. В текущей версии отсутствуют аутентификация и TLS; не следует открывать доступ к нему напрямую из Интернета.
 
 ## MQTT
 
-Configure broker host, port, username, password and topic prefix in the web UI. The default prefix is `shaman/gas`.
+Адрес брокера, порт, имя пользователя, пароль и префикс топиков настраиваются в веб-интерфейсе. Префикс по умолчанию: `shaman/gas`.
 
-| Topic | Payload |
+| Топик | Содержимое |
 |---|---|
 | `<prefix>/status` | `online` / `offline` (retained; LWT) |
-| `<prefix>/value` | Current total in m³ |
-| `<prefix>/pulses` | Cumulative accepted pulse count |
+| `<prefix>/value` | Текущее суммарное показание в м³ |
+| `<prefix>/pulses` | Общее количество засчитанных импульсов |
 | `<prefix>/reed` | `ON` / `OFF` |
-| `<prefix>/glitches` | Filtered glitch count |
-| `<prefix>/rssi` | Wi-Fi RSSI in dBm |
+| `<prefix>/glitches` | Количество отфильтрованных помех |
+| `<prefix>/rssi` | Уровень сигнала Wi-Fi в dBm |
 
-On connection, the device publishes Home Assistant MQTT Discovery configuration for:
-- gas meter total (`device_class: gas`, `state_class: total_increasing`, m³);
-- reed contact diagnostic binary sensor;
-- pulse count, filtered glitches and Wi-Fi RSSI diagnostic sensors.
+При подключении устройство публикует конфигурацию Home Assistant MQTT Discovery для следующих сущностей:
 
-The device publishes retained state values. Use a unique topic prefix if multiple meters share the same broker.
+- общее показание газового счётчика ( `device_class: gas`, `state_class: total_increasing`, м³);
+- диагностический бинарный датчик состояния геркона;
+- диагностические датчики количества импульсов, отфильтрованных помех и RSSI Wi-Fi.
 
-## Validation checklist
+Устройство публикует retained-состояния. Если к одному брокеру подключено несколько счётчиков, для каждого следует использовать уникальный префикс топиков.
 
-Before relying on the readings, test on the actual board and meter:
+## Контрольный список проверки
 
-1. **Debounce:** generate short contact transitions and verify that only stable closures are counted.
-2. **Held contact:** hold GPIO4 LOW; exactly one pulse should be counted, with no repeat while held.
-3. **Re-arm:** release the contact and verify that it becomes ready for the next pulse only after the open debounce interval.
-4. **Persistence:** count pulses, wait for the save threshold, power-cycle and compare the restored reading.
-5. **Power-loss window:** interrupt power before the save threshold and confirm the documented unsaved-pulse behavior.
-6. **Network outage:** count pulses with Wi-Fi/MQTT unavailable; after reconnection, verify that the current cumulative value is published.
-7. **Home Assistant:** confirm Discovery entities, availability and units.
+Перед использованием показаний необходимо проверить устройство на реальной плате и конкретном счётчике:
 
-## Current limitations
+1. **Фильтрация дребезга:** создать короткие переходные состояния контакта и убедиться, что засчитываются только стабильные замыкания.
+2. **Удержание контакта:** удерживать GPIO4 в LOW; должен засчитаться ровно один импульс, без повторного подсчёта во время удержания.
+3. **Повторная готовность:** разомкнуть контакт и убедиться, что устройство готово к следующему импульсу только после завершения интервала фильтрации размыкания.
+4. **Сохранение:** засчитать импульсы, дождаться порога сохранения, перезапустить питание и сравнить восстановленное показание.
+5. **Окно потери данных:** отключить питание до достижения порога сохранения и проверить описанное поведение несохранённых импульсов.
+6. **Потеря сети:** засчитать импульсы при недоступных Wi-Fi/MQTT; после восстановления соединения проверить публикацию актуального накопленного значения.
+7. **Home Assistant:** проверить сущности Discovery, доступность и единицы измерения.
 
-- No authentication or HTTPS on the local web interface/API.
-- MQTT uses the plain TCP client configuration; TLS is not currently configured.
-- Recent pulses may be lost on abrupt power failure before the next NVS save.
-- GPIO assignments and onboard LED behavior must be checked against the exact board revision.
-- Firmware build and hardware behavior must be verified before treating this version as production-ready.
+## Известные ограничения
+
+- Локальный веб-интерфейс/API не используют аутентификацию и HTTPS.
+- MQTT работает через обычное TCP-подключение; TLS не настроен.
+- Последние импульсы могут быть потеряны при внезапном отключении питания до очередного сохранения в NVS.
+- Назначение GPIO и работу встроенного светодиода необходимо сверить с конкретной ревизией платы.
+- Перед использованием в качестве готового устройства необходимо подтвердить сборку прошивки и работу на реальном оборудовании.
