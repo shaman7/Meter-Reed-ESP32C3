@@ -170,7 +170,7 @@ static const char WEB_UI_HTML[] PROGMEM = R"rawliteral(
         </div>
 
         <div class="card">
-            <div class="reading"><span id="value">0.000</span><span class="unit">m³</span></div>
+            <div class="reading"><span id="value">0.0000</span><span class="unit">m³</span></div>
 
             <div class="grid-3">
                 <div class="stat">
@@ -222,7 +222,7 @@ static const char WEB_UI_HTML[] PROGMEM = R"rawliteral(
             <div class="row-2">
                 <div class="field">
                     <label for="s-weight">Объём (м³/импульс)</label>
-                    <input type="number" step="0.001" id="s-weight">
+                    <input type="number" step="0.0001" id="s-weight">
                 </div>
                 <div class="field">
                     <label for="s-min-int">Мин. интервал (мс)</label>
@@ -293,7 +293,7 @@ static const char WEB_UI_HTML[] PROGMEM = R"rawliteral(
             try {
                 const res = await fetch('/api/status');
                 const data = await res.json();
-                document.getElementById('value').textContent = Number(data.total_m3).toFixed(3);
+                document.getElementById('value').textContent = Number(data.total_m3).toFixed(4);
                 document.getElementById('pulses-count').textContent = data.pulses;
                 document.getElementById('glitches-count').textContent = data.glitches;
                 document.getElementById('rssi-value').textContent = `${data.rssi} dBm`;

@@ -176,7 +176,7 @@ void mqtt_ha_publish_state(void) {
 
     char buf[32];
 
-    snprintf(buf, sizeof(buf), "%.3f", storage_get_total_m3());
+    snprintf(buf, sizeof(buf), "%.4f", storage_get_total_m3());
     s_mqtt_client.publish(s_topic_value, buf, true);
 
     snprintf(buf, sizeof(buf), "%llu", (unsigned long long)storage_get_pulse_count());

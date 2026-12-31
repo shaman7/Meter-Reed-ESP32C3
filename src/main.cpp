@@ -284,7 +284,7 @@ void loop() {
         storage_increment_pulse();
         led_flash(120);
         mqtt_ha_publish_state();
-        Serial.printf("Pulse! total=%.3f m3 (pulses=%llu)\n",
+        Serial.printf("Pulse! total=%.4f m3 (pulses=%llu)\n",
                       storage_get_total_m3(),
                       (unsigned long long)storage_get_pulse_count());
     }
