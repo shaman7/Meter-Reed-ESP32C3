@@ -1,17 +1,16 @@
 # Meter-Reed-ESP32C3
 
 <p align="center">
-  <a href="https://ng3d-druck.de/blogs/tutorial/bk-g4-gaszahler-mit-reedkontakt-auslesen/">
-    <img src="https://ng3d-druck.de/cdn/shop/articles/03-bk-g4-esphome.jpg?v=1795634434&width=2400" alt="BK-G4 gas meter with reed contact and ESP32-C3" width="760">
+  <a href="https://github.com/shaman7/Meter-Reed-ESP32C3/blob/main/4.jpeg">
+    <img src="https://raw.githubusercontent.com/shaman7/Meter-Reed-ESP32C3/main/4.jpeg" alt="Фотография устройства Meter-Reed-ESP32C3" width="760">
   </a>
 </p>
 
-<p align="center"><em>Внешний вид примера устройства с герконовым датчиком и ESP32-C3.</em></p>
-<p align="center"><sub>Изображение: NG3D-Druck · <a href="https://ng3d-druck.de/blogs/tutorial/bk-g4-gaszahler-mit-reedkontakt-auslesen/">источник</a></sub></p>
+<p align="center"><em>Фотография устройства из репозитория проекта.</em></p>
 
 **Импульсный счётчик газового счётчика на ESP32-C3.** Устройство считывает геркон, сохраняет показания, показывает их в локальном веб-интерфейсе и передаёт по MQTT с поддержкой Home Assistant.
 
-> Прошивка: **2.0.0** · Требуется проверка на реальном оборудовании.
+> Прошивка: **2.1.0** · Требуется проверка на реальном оборудовании.
 
 ## Возможности
 

@@ -35,10 +35,10 @@ typedef struct {
 void storage_init(void);
 
 // Force-save counters and calibration to NVS immediately
-void storage_save(void);
+bool storage_save(void);
 
 // Force-save settings to NVS immediately
-void storage_save_settings(void);
+bool storage_save_settings(void);
 
 // Periodic wear-protection save check (call in loop())
 void storage_tick(unsigned long now_ms);
@@ -48,11 +48,11 @@ void storage_load(gas_storage_t *storage);
 
 // Settings accessors
 const meter_settings_t* storage_get_settings(void);
-void storage_set_settings(const meter_settings_t *settings);
+bool storage_set_settings(const meter_settings_t *settings);
 
 // Volume & calibration
 double storage_get_total_m3(void);
-void storage_set_total_m3(double target_m3);
+bool storage_set_total_m3(double target_m3);
 double storage_get_base_m3(void);
 void storage_set_base_m3(double m3);
 double storage_get_pulse_weight(void);
