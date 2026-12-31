@@ -1,188 +1,187 @@
-# Meter-Reed-ESP32C3 v2.0
+# Meter-Reed-ESP32C3
 
-Stationary gas impulse counter based on ESP32-C3 Mini with permanent 5V power, connectable to remote reed switch gas meter.
+**ESP32-C3 gas-meter pulse counter** with a reed-switch input, persistent cumulative reading, local web interface, MQTT telemetry and Home Assistant MQTT Discovery.
 
-## Concept
+> Firmware version: **2.0.0** · Status: development / hardware validation required
 
-100% elimination of false triggers from contact bounce and wire induction.
-Reliable data storage at power loss.
-Simple setup and calibration via built-in dark Web UI (single screen without scrolling).
-Automatic integration with Home Assistant via MQTT Discovery (no manual YAML editing).
+## Features
 
-## Hardware Platform & Pinout
+- Polling-based reed-switch finite-state machine (FSM); no blocking delays in the counting path.
+- Separate close/open debounce intervals and minimum interval between accepted pulses.
+- Cumulative volume calculated from pulse count and configurable pulse weight.
+- NVS storage with batched writes to reduce flash wear.
+- Wi-Fi setup portal and local web UI.
+- MQTT state, availability (LWT), diagnostics and Home Assistant Discovery.
+- REST endpoints for status, settings, calibration and test pulses.
 
-**Board:** ESP32-C3 Mini (esp32-c3-devkitm-1 / 4 MB Flash, Wi-Fi 2.4 GHz)
+The filter rejects short contact transitions and pulses that violate the configured interval. **No software filter can guarantee 100% rejection of electrical interference**; wiring and input conditioning remain important.
 
-**USB CDC:** Must be enabled in platformio.ini for Serial Monitor at 115200 baud.
+## Hardware
 
-**Power:** Permanent 5V from outlet (no deep sleep).
+| Item | Configuration |
+|---|---|
+| MCU | ESP32-C3 Mini, 4 MB flash |
+| Framework | Arduino / PlatformIO |
+| Supply | Stable 5 V, always powered |
+| Input | Dry-contact reed switch, active LOW |
+| GPIO4 | Reed switch input |
+| GPIO9 | BOOT button; hold for 5 seconds to reset Wi-Fi credentials and open setup portal |
+| GPIO8 | Status LED (board-dependent; can be disabled/configured) |
 
-**Pin Assignments (GPIO):**
+GPIO0–3, GPIO5–7 are currently unused and reserved for possible extensions.
 
-| Pin | Function |
-|-----|----------|
-| GPIO4 | Reed switch input (to GND) |
-| GPIO9 | BOOT button (hold >5s - Wi-Fi reset/AP mode) |
-| GPIO8 | Built-in status LED (inverted logic or disable in config) |
-| GPIO0-1-2-3-5-6-7 | Reserved for future: temperature/humidity sensor, OLED, relay/gas valve |
+### Reed-switch wiring
 
-**Required hardware wiring for reed switch (wire > 15 cm):**
+- Connect the reed switch between **GPIO4 and GND**.
+- For cable runs longer than approximately 15 cm, use an external **4.7–10 kΩ pull-up** from GPIO4 to 3.3 V.
+- Add a **100 nF ceramic capacitor** between GPIO4 and GND near the ESP32.
+- Use a twisted pair for the reed-switch cable.
+- Do not connect GPIO4 to 5 V.
 
-- External pull-up resistor 4.7–10 kΩ between GPIO4 and 3.3V (do not rely only on weak internal INPUT_PULLUP)
-- Ceramic capacitor 100 nF (0.1 µF) between GPIO4 and GND
-- Wire to reed switch — twisted pair (twisted wires)
+The exact LED polarity and BOOT-button wiring depend on the ESP32-C3 Mini board revision. Verify the board schematic before connecting external circuitry.
 
-## Development Environment & Project Structure (VS Code + PlatformIO)
+## Project layout
 
 ```
 Meter-Reed-ESP32C3/
-├── platformio.ini      # Build configuration
+├── platformio.ini
+├── min_spiffs.csv
 ├── include/
-│   └── config.h        # Default constants (pins, timings, default topic)
-├── src/
-│   ├── main.cpp        # Entry point, non-blocking loop()
-│   ├── reed_fsm.h/.cpp # Finite state machine anti-debounce and pulse counting
-│   ├── storage.h/.cpp  # NVS (Preferences) work with Flash wear protection
-│   ├── mqtt_ha.h/.cpp  # MQTT client, LWT, publication and HA MQTT Discovery
-│   └── web_ui.h        # Built-in standalone HTML/CSS/JS (PROGMEM / gzip)
-├── README.md           # Connection schema, quick start and topic map
-└── min_spiffs.csv      # Section table (reserve for OTA and web interface)
+│   └── config.h
+└── src/
+    ├── main.cpp
+    ├── reed_fsm.h
+    ├── reed_fsm.cpp
+    ├── storage.h
+    ├── storage.cpp
+    ├── mqtt_ha.h
+    ├── mqtt_ha.cpp
+    └── web_ui.h
 ```
 
-### platformio.ini Parameters
+The web interface is currently embedded in firmware in `src/web_ui.h` (PROGMEM); it is **not** loaded from SPIFFS. The custom partition table provides two OTA app slots and a small SPIFFS partition for future use.
 
-```
-[env:esp32c3]
-platform = espressif32
-board = esp32-c3-devkitm-1
-framework = arduino
+## Build configuration
 
-build_flags =
-    -D ARDUINO_USB_MODE=1
-    -D ARDUINO_USB_CDC_ON_BOOT=1
+PlatformIO environment: `esp32c3`
 
-lib_deps =
-    knolleary/PubSubClient
-    bblanchon/ArduinoJson
-    tzapu/WiFiManager
+- Platform: `espressif32`
+- Board: `esp32-c3-devkitm-1`
+- Framework: `arduino`
+- Monitor: **115200 baud**
+- Upload speed: **921600 baud**
+- USB CDC enabled for the serial monitor.
 
-upload_speed = 921600
-monitor_speed = 115200
-```
+Dependencies declared in `platformio.ini`:
 
-### Build Flags
+- PubSubClient
+- ArduinoJson
+- WiFiManager
 
-- `-D ARDUINO_USB_MODE=1`
-- `-D ARDUINO_USB_CDC_ON_BOOT=1`
+ArduinoJson 7 API is used by the current source (`JsonDocument`). For reproducible builds, dependency and platform versions should be pinned before a release.
 
-### Libraries (lib_deps)
+## Pulse counting
 
-- `knolleary/PubSubClient` (MQTT)
-- `bblanchon/ArduinoJson` (JSON for API and HA Discovery)
-- `tzapu/WiFiManager` (initial Wi-Fi setup without flashing passwords)
-- *(Optional)* built-in WebServer.h / ESPAsyncWebServer for Web UI and REST API.
+The reed input is sampled in the main loop. The FSM uses these states:
 
-## Reed Switch Filtering Logic (Hard FSM without delay())
+| State | Purpose |
+|---|---|
+| `STARTUP_HOLD` | Ignore input during the first 3 seconds after boot; if the contact is closed afterwards, enter `HELD_CLOSED` without counting |
+| `IDLE_OPEN` | Wait for a LOW transition |
+| `DEBOUNCE_CLOSE` | Require LOW to remain stable for the configured close debounce |
+| `HELD_CLOSED` | Do not count again while the contact remains closed |
+| `DEBOUNCE_OPEN` | Require HIGH to remain stable before re-arming |
 
-Use only polling in loop() (no hardware attachInterrupt directly for counter!).
+Defaults in `include/config.h`:
 
-**ReedState Finite State Machine:**
+| Parameter | Default |
+|---|---:|
+| Startup hold | 3000 ms |
+| Close debounce | 150 ms |
+| Open debounce | 250 ms |
+| Minimum pulse interval | 1500 ms |
+| Pulse weight | 0.01 m³/pulse |
 
-| State | Description |
-|-------|-------------|
-| `STARTUP_HOLD` | First 3000ms after boot - line state ignored |
-| `IDLE_OPEN` | Stable HIGH (reed open). Waits for transition to LOW |
-| `DEBOUNCE_CLOSE` | LOW fixed. If line stays LOW >= debounceCloseMs (default 150ms): |
-| | - Check millis() - lastPulseTime >= minPulseIntervalMs (default 1500ms) |
-| | - If interval passed → +1 pulse, update lastPulseTime, transition to HELD_CLOSED |
-| | - If line returned to HIGH sooner → increment glitchesFiltered++, return to IDLE_OPEN |
-| `HELD_CLOSED` | Stable LOW (protection against magnet staying directly over reed - counter does NOT tick repeatedly, even if reed is closed for hours) |
-| `DEBOUNCE_OPEN` | FIXED HIGH. If line stays HIGH >= debounceOpenMs (default 250ms) → transition to IDLE_OPEN. |
-| | - If transition back to LOW → glitchesFiltered++, return to HELD_CLOSED |
+The minimum interval is an additional plausibility filter; set it according to the meter's maximum possible pulse rate. An overly large value can discard legitimate pulses.
 
-## Data Storage & Recovery (NVS)
+## Storage and power-loss behavior
 
-Use Preferences (namespace `meter_gas`).
+Counters, calibration and settings are stored in ESP32 NVS (Preferences), namespace `meter_gas`.
 
-**What to store:**
+The total reading is calculated as:
 
-- `total_m3` (double) or `base_m3` + `pulse_count` (uint64_t)
-- `pulse_weight` (double, default 0.01)
-- Anti-debounce parameters (db_close, db_open, min_int)
-- MQTT settings (host, port, user, pass, topic_prefix)
+`total_m3 = base_m3 + pulse_count × pulse_weight`
 
-**Careful Flash write:**
+To reduce flash wear, counter data is saved:
+- after every 10 newly accepted pulses; or
+- after 10 minutes when there are unsaved pulse changes; or
+- immediately when calibration/settings actions require it.
 
-- Do NOT write counter every 0.01 m³, only when any condition met:
-  - >= 10 new pulses accumulated (0.1 m³)
-  - >= 10 minutes since last write, and value changed
-  - User pressed "Save" or "Calibration" in Web UI
+**Power-loss limitation:** a sudden power cut can lose up to 9 pulses accumulated since the last save. At the default 0.01 m³/pulse, that is up to 0.09 m³. This is a deliberate flash-wear trade-off, not guaranteed zero-loss storage. If every pulse must survive an abrupt outage, the storage strategy or hardware must be changed and validated accordingly.
 
-## Network, MQTT and Home Assistant Discovery
+## Wi-Fi and web interface
 
-**Wi-Fi:**
+On first setup, the device opens the Wi-Fi configuration portal:
 
-- On first start (or holding BOOT 5s) Access Point ESP32C3-GasMeter (192.168.4.1, timeout 180s)
-- Non-blocking auto-reconnect to Wi-Fi and MQTT in loop() (retry interval 5-10s) so pulse counting is not interrupted even when router fails
-- Client ID: unique based on MAC address (gas-meter-<MAC>)
+- SSID: `ESP32C3-GasMeter`
+- Address: `192.168.4.1`
+- Portal timeout: 180 seconds
 
-**LWT (Last Will and Testament):**
-- Topic: <prefix>/status, values: online / offline (retain: true)
+Holding BOOT for 5 seconds clears saved Wi-Fi credentials and starts the portal again.
 
-**Topics (default prefix: shaman/gas):**
+The local web UI shows the current reading, reed state, MQTT state, RSSI, pulse count, filtered glitches and uptime. Settings allow calibration, pulse weight, debounce timing and MQTT configuration.
 
-| Topic | Description |
-|-------|-------------|
-| `shaman/gas/value` | Current readings in m³ (retain: true, format 1234.56) |
-| `shaman/gas/pulses` | Total counted pulses |
-| `shaman/gas/reed` | Current physical reed state (ON / OFF) |
-| `shaman/gas/glitches` | Number of filtered anomalies |
-| `shaman/gas/rssi` | Wi-Fi signal level (dBm) |
+## REST API
 
-**MQTT Discovery (Home Assistant):**
-- Publish configuration upon broker connection to `homeassistant/sensor/<device_id>_gas/config`:
-  - `device_class: "gas"`
-  - `state_class: "total_increasing"`
-  - `unit_of_measurement: "m³"`
-  - `value_template: "{{ value | float }}"`
-- *(Optional)* separate binary_sensor for reed state and diagnostic sensors for glitches and rssi
+All endpoints are served by the built-in WebServer on the device.
 
-## Web Interface & REST API
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | `/api/status` | Current reading, counters, reed/FSM state, RSSI, uptime and MQTT state |
+| GET | `/api/settings` | Current pulse, debounce and MQTT settings |
+| POST | `/api/settings` | Save settings |
+| POST | `/api/calibrate` | Set the current meter reading; body: `{"value":1234.56}` |
+| POST | `/api/test-pulse` | Add one test pulse |
+| POST | `/api/reset-glitches` | Reset the diagnostic glitch counter |
 
-**UI Style:** Single compact screen without vertical scrolling (mobile format), dark theme, high contrast, large digits.
+The API is intended for a trusted local network. It currently has no authentication or TLS; do not expose it directly to the Internet.
 
-**Main screen display:**
+## MQTT
 
-- **Large:** Current readings (1234.56 m³)
-- **Real-time indicators:** Reed switch status (OPEN/CLOSED), Wi-Fi RSSI, MQTT status
-- **Small:** Total pulses, filtered glitches (glitches), uptime
-- **Quick action buttons:** "+1 test", "Clear glitches", "Settings" (modal window)
+Configure broker host, port, username, password and topic prefix in the web UI. The default prefix is `shaman/gas`.
 
-**REST API:**
+| Topic | Payload |
+|---|---|
+| `<prefix>/status` | `online` / `offline` (retained; LWT) |
+| `<prefix>/value` | Current total in m³ |
+| `<prefix>/pulses` | Cumulative accepted pulse count |
+| `<prefix>/reed` | `ON` / `OFF` |
+| `<prefix>/glitches` | Filtered glitch count |
+| `<prefix>/rssi` | Wi-Fi RSSI in dBm |
 
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET | `/api/status` | JSON with current readings, reed state, glitches, rssi, uptime, MQTT status |
-| GET | `/api/settings` | Current anti-debounce settings, pulse price and MQTT |
-| POST | `/api/settings` | Save settings to NVS (no need to re-flash) |
-| POST | `/api/calibrate` | Manual setting of current m³ (under real dial) with immediate NVS write and MQTT publication |
-| POST | `/api/test-pulse` | Emulate +1 pulse for Home Assistant testing |
-| POST | `/api/reset-glitches` | Reset glitch counter |
+On connection, the device publishes Home Assistant MQTT Discovery configuration for:
+- gas meter total (`device_class: gas`, `state_class: total_increasing`, m³);
+- reed contact diagnostic binary sensor;
+- pulse count, filtered glitches and Wi-Fi RSSI diagnostic sensors.
 
-## Acceptance Criteria (Testing Checklist)
+The device publishes retained state values. Use a unique topic prefix if multiple meters share the same broker.
 
-**Debounce test:** Quickly click/pinch GPIO4 → GND 5-10 times in 1 second. Exactly 1 pulse should be counted, rest go to glitchesFiltered.
+## Validation checklist
 
-**Stickiness test:** Connect GPIO4 to GND and hold for 1 minute. Readings should increase by +0.01 m³ once and not grow further.
+Before relying on the readings, test on the actual board and meter:
 
-**Power test:** Reconnect USB power. Readings must be preserved (force save or wait NVS cycle) and restore in Web UI and HA.
+1. **Debounce:** generate short contact transitions and verify that only stable closures are counted.
+2. **Held contact:** hold GPIO4 LOW; exactly one pulse should be counted, with no repeat while held.
+3. **Re-arm:** release the contact and verify that it becomes ready for the next pulse only after the open debounce interval.
+4. **Persistence:** count pulses, wait for the save threshold, power-cycle and compare the restored reading.
+5. **Power-loss window:** interrupt power before the save threshold and confirm the documented unsaved-pulse behavior.
+6. **Network outage:** count pulses with Wi-Fi/MQTT unavailable; after reconnection, verify that the current cumulative value is published.
+7. **Home Assistant:** confirm Discovery entities, availability and units.
 
-**Autonomy test:** Turn off Wi-Fi router, make 3 reed switch activations, turn router on. After reconnect to MQTT, actual total value should be sent.
+## Current limitations
 
-## Quick Start
-
-1. Connect hardware per schema
-2. Build and upload via PlatformIO
-3. On first start, AP "ESP32C3-GasMeter" appears - connect and go to 192.168.4.1
-4. Configure Wi-Fi and MQTT settings via Web UI
-5. Device appears in Home Assistant automatically via MQTT Discovery
+- No authentication or HTTPS on the local web interface/API.
+- MQTT uses the plain TCP client configuration; TLS is not currently configured.
+- Recent pulses may be lost on abrupt power failure before the next NVS save.
+- GPIO assignments and onboard LED behavior must be checked against the exact board revision.
+- Firmware build and hardware behavior must be verified before treating this version as production-ready.
