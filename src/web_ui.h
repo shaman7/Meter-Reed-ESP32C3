@@ -165,8 +165,8 @@ static const char WEB_UI_HTML[] PROGMEM = R"rawliteral(
 <body>
     <div class="container">
         <div class="header">
-            <h1>Gas Meter Counter</h1>
-            <p id="device-info">ESP32-C3 v2.0</p>
+            <h1>Счётчик газа</h1>
+            <p id="device-info">ESP32-C3 · v2.1.0</p>
         </div>
 
         <div class="card">
@@ -175,11 +175,11 @@ static const char WEB_UI_HTML[] PROGMEM = R"rawliteral(
             <div class="grid-3">
                 <div class="stat">
                     <div class="label">Геркон</div>
-                    <div class="value off" id="reed-state">OFF</div>
+                    <div class="value off" id="reed-state">РАЗОМКНУТ</div>
                 </div>
                 <div class="stat">
                     <div class="label">MQTT</div>
-                    <div class="value off" id="mqtt-state">OFF</div>
+                    <div class="value off" id="mqtt-state">ВЫКЛЮЧЕНО</div>
                 </div>
                 <div class="stat">
                     <div class="label">RSSI</div>
