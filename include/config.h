@@ -6,11 +6,25 @@
 #ifndef CONFIG_H
 #define CONFIG_H
 
-// GPIO Pin definitions (ESP32-C3 integer pin numbers)
+// Hardware-specific GPIO map. CYD uses its BOOT key and has no firmware LED.
+// GPIO8 is internal Flash on classic ESP32 and must not be used as a GPIO.
+#if defined(METER_BOARD_CYD)
+#define REED_PIN 22             // CYD free GPIO22; reed switch to GND
+#define BOOT_PIN 0              // CYD BOOT key; hold >5s to reset Wi-Fi
+#define LED_PIN  (-1)           // No user LED on this profile
+#define LED_ACTIVE_LOW 0
+#define DEFAULT_AP_SSID "CYD-GasMeter"
+#define DEVICE_NAME  "Gas-Meter-CYD"
+#define DEVICE_MODEL "ESP32-2432S028R (CYD)"
+#else
 #define REED_PIN 4              // Gas meter reed switch input (to GND, external 4.7-10k pull-up + 100nF)
 #define BOOT_PIN 9              // BOOT button (hold >5s for Wi-Fi reset/AP mode)
 #define LED_PIN  8              // Built-in status LED (inverted logic on ESP32-C3 Mini)
 #define LED_ACTIVE_LOW 1
+#define DEFAULT_AP_SSID "ESP32C3-GasMeter"
+#define DEVICE_NAME  "Gas-Meter-ESP32C3"
+#define DEVICE_MODEL "ESP32-C3 Reed Counter"
+#endif
 
 // FSM Timing Parameters (in milliseconds)
 #define STARTUP_HOLD_MS        3000    // Ignore line state for first 3s after boot
@@ -25,7 +39,6 @@
 #define NVS_NAMESPACE "meter_gas"
 
 // Wi-Fi AP / Config Portal defaults
-#define DEFAULT_AP_SSID      "ESP32C3-GasMeter"
 #define DEFAULT_AP_TIMEOUT_S 180
 #define BOOT_RESET_HOLD_MS   5000
 
@@ -46,9 +59,8 @@
 #define TOPIC_GLITCHES "/glitches"
 #define TOPIC_RSSI     "/rssi"
 
-// Device metadata
-#define DEVICE_NAME      "Gas-Meter-ESP32C3"
-#define FIRMWARE_VERSION "2.1.0"
+// Firmware metadata
+#define FIRMWARE_VERSION "2.2.2"
 
 // Status values
 #define STATUS_ONLINE  "online"

@@ -45,7 +45,7 @@ static void add_device_info(JsonDocument &doc) {
     ids.add(s_client_id);
     dev["name"]         = DEVICE_NAME;
     dev["manufacturer"] = "DIY";
-    dev["model"]        = "ESP32-C3 Reed Counter";
+    dev["model"]        = DEVICE_MODEL;
     dev["sw_version"]   = FIRMWARE_VERSION;
 }
 

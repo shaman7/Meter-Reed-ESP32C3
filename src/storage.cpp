@@ -39,6 +39,18 @@ static void trim_trailing_slashes(char *path) {
     }
 }
 
+/*
+ * Preferences::putString() returns 0 for an empty string.
+ * Treat an empty optional MQTT field as a request to remove its key,
+ * not as a failed write.
+ */
+static bool put_string_or_remove(const char *key, const char *value) {
+    if (!value || value[0] == '\0') {
+        return !nvs_st.isKey(key) || nvs_st.remove(key);
+    }
+    return nvs_st.putString(key, value) > 0;
+}
+
 static void set_default_settings(void) {
     s_settings.pulse_weight = PULSE_WEIGHT_DEFAULT;
     s_settings.db_close_ms  = DEBOUNCE_CLOSE_MS;
@@ -124,10 +136,10 @@ bool storage_save_settings(void) {
     ok = (nvs_st.putUInt("db_close", s_settings.db_close_ms) > 0) && ok;
     ok = (nvs_st.putUInt("db_open", s_settings.db_open_ms) > 0) && ok;
     ok = (nvs_st.putUInt("min_int", s_settings.min_pulse_ms) > 0) && ok;
-    ok = (nvs_st.putString("mqtt_host", s_settings.mqtt_host) > 0) && ok;
+    ok = put_string_or_remove("mqtt_host", s_settings.mqtt_host) && ok;
     ok = (nvs_st.putUShort("mqtt_port", s_settings.mqtt_port) > 0) && ok;
-    ok = (nvs_st.putString("mqtt_user", s_settings.mqtt_user) > 0) && ok;
-    ok = (nvs_st.putString("mqtt_pass", s_settings.mqtt_pass) > 0) && ok;
+    ok = put_string_or_remove("mqtt_user", s_settings.mqtt_user) && ok;
+    ok = put_string_or_remove("mqtt_pass", s_settings.mqtt_pass) && ok;
     ok = (nvs_st.putString("mqtt_prefix", s_settings.mqtt_prefix) > 0) && ok;
     nvs_st.end();
     s_settings_dirty = !ok;

@@ -15,6 +15,9 @@
 #include "storage.h"
 #include "mqtt_ha.h"
 #include "web_ui.h"
+#if defined(METER_BOARD_CYD)
+#include "cyd_display.h"
+#endif
 
 static WebServer   s_server(80);
 static WiFiManager s_wm;
@@ -25,10 +28,14 @@ static bool        s_boot_btn_held       = false;
 static unsigned long s_led_pulse_off_ms  = 0;
 
 static void led_set(bool on) {
-#if LED_ACTIVE_LOW
+#if LED_PIN >= 0
+  #if LED_ACTIVE_LOW
     digitalWrite(LED_PIN, on ? LOW : HIGH);
-#else
+  #else
     digitalWrite(LED_PIN, on ? HIGH : LOW);
+  #endif
+#else
+    (void)on;
 #endif
 }
 
@@ -250,13 +257,16 @@ void setup() {
 
     pinMode(REED_PIN, INPUT_PULLUP);
     pinMode(BOOT_PIN, INPUT_PULLUP);
+#if LED_PIN >= 0
     pinMode(LED_PIN, OUTPUT);
+#endif
     led_set(false);
 
     storage_init();
     reed_fsm_init();
     mqtt_ha_init();
     setup_web_routes();
+    // CYD display init is deferred until Wi-Fi/AP startup, matching BMS-CYD module order.
 
     // Non-blocking Wi-Fi startup so reed counting works immediately even offline
     WiFi.mode(WIFI_STA);
@@ -273,6 +283,13 @@ void setup() {
         s_portal_active = s_wm.getConfigPortalActive();
         Serial.printf("AP Config Portal active (%s -> 192.168.4.1)\n", DEFAULT_AP_SSID);
     }
+
+
+#if defined(METER_BOARD_CYD)
+    // Initialize TFT only after Wi-FiManager has started STA/AP, as in BMS-CYD.
+    cyd_display_begin();
+    Serial.println(F("CYD TFT initialized"));
+#endif
 }
 
 void loop() {
@@ -284,7 +301,7 @@ void loop() {
         storage_increment_pulse();
         led_flash(120);
         mqtt_ha_publish_state();
-        Serial.printf("Pulse! total=%.4f m3 (pulses=%llu)\n",
+        Serial.printf("Pulse! total=%.3f m3 (pulses=%llu)\n",
                       storage_get_total_m3(),
                       (unsigned long long)storage_get_pulse_count());
     }
@@ -326,4 +343,8 @@ void loop() {
         s_led_pulse_off_ms = 0;
         led_set(false);
     }
+
+#if defined(METER_BOARD_CYD)
+    cyd_display_update(now_ms);
+#endif
 }

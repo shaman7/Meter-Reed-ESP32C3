@@ -166,7 +166,7 @@ static const char WEB_UI_HTML[] PROGMEM = R"rawliteral(
     <div class="container">
         <div class="header">
             <h1>Счётчик газа</h1>
-            <p id="device-info">ESP32-C3 · v2.1.0</p>
+            <p id="device-info">Meter Reed · v2.2.0</p>
         </div>
 
         <div class="card">
